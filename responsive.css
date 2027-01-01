@@ -1,0 +1,15 @@
+/* Phone and tablet layout for the visual models. Added by build-site.py; the originals in ../doughnut are untouched. */
+html { -webkit-text-size-adjust:100%; }
+#panel, .ethic, #chart, #doughnutDiv { min-width:0; }
+@media (max-width:1050px) { .ethic li { padding:10px 2px; } .controls label, .controls button { min-height:40px; display:inline-flex; align-items:center; } .controls button { min-width:48px; justify-content:center; } .controls input { width:20px; height:20px; margin-right:6px; } }
+@media (max-width:699px) {
+  header { padding:14px 14px 4px; gap:6px 14px; } h1 { font-size:20px; }
+  .controls { margin-left:0; width:100%; flex-wrap:wrap; gap:8px 12px; font-size:15px; }
+  #banner { margin:6px 14px; font-size:14px; } footer { padding:0 14px 24px; }
+  main { grid-template-columns:minmax(0,1fr) !important; gap:14px; padding:8px 14px 18px; }
+  #chart.ex::after, #doughnutDiv.ex::after { font-size:40px; letter-spacing:4px; }
+  #panel { padding:14px; min-height:0; } dl { grid-template-columns:96px minmax(0,1fr); font-size:15px; } dd { margin:0; overflow-wrap:anywhere; }
+  .ethic ul { font-size:16px; } .lvl { font-size:13px; } .key, .scale, footer { font-size:13px; }
+  .ltext, .clabel { font-size:28px; font-weight:700; } .elabel { font-size:26px; } .cap { font-size:19px; letter-spacing:0; }
+  .ethic li[data-code]::before { content:attr(data-code); font-weight:700; min-width:34px; } .ethic li[data-code] > span:first-child { flex:1; } .ethic li[data-code] > span:first-child::before { content:none; }
+}

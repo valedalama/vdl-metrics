@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Vale da Lama — Holistic Tree (draft)</title>
+<style>
+  :root { --earth:#3f6f2a; --people:#b5487a; --fair:#c98a1b; --ink:#222; --muted:#666; }
+  * { box-sizing:border-box; }
+  body { font-family:-apple-system,"Helvetica Neue",Arial,sans-serif; color:var(--ink); margin:0; background:#fafaf7; }
+  header { padding:18px 28px 6px; display:flex; align-items:baseline; gap:24px; flex-wrap:wrap; }
+  h1 { font-size:22px; margin:0; } .sub { color:var(--muted); font-size:14px; }
+  .controls { margin-left:auto; display:flex; gap:14px; font-size:14px; align-items:center; }
+  .controls button { border:1px solid #bbb; background:#fff; padding:4px 10px; border-radius:4px; cursor:pointer; }
+  .controls button.on { background:var(--ink); color:#fff; border-color:var(--ink); }
+  #banner { display:none; margin:6px 28px; padding:8px 12px; background:#fde2e2; border:2px solid #c0392b; color:#7b1d14; font-weight:600; border-radius:4px; }
+  main { display:grid; grid-template-columns:minmax(560px,820px) minmax(320px,1fr); gap:24px; padding:10px 28px 20px; }
+  #chart { position:relative; border:1px solid #ddd; border-radius:6px; overflow:hidden; background:#fff; }
+  #chart.ex::after { content:attr(data-stamp); position:absolute; top:38%; left:0; right:0; text-align:center; font-size:72px; font-weight:800; color:rgba(192,57,43,.30); transform:rotate(-14deg); pointer-events:none; letter-spacing:8px; }
+  svg { width:100%; height:auto; display:block; }
+  .leaf { stroke-width:3; cursor:pointer; }
+  .leaf.prop { stroke-dasharray:5 4; }
+  .leaf.gap { stroke-dasharray:3 4; cursor:default; }
+  .leaf.sel { stroke:#111 !important; stroke-width:5; }
+  .dim .node { opacity:.25; } .dim .node.hi { opacity:1; }
+  .ltext { font-size:11.5px; text-anchor:middle; dominant-baseline:middle; pointer-events:none; fill:#1c1c1c; }
+  .hub { font-weight:700; font-size:13px; text-anchor:middle; dominant-baseline:middle; cursor:pointer; fill:#fff; }
+  .cap { font-size:13px; fill:#555; letter-spacing:1px; }
+  #panel { background:#fff; border:1px solid #ddd; border-radius:6px; padding:16px 18px; }
+  #panel h2 { margin:0 0 4px; font-size:18px; }
+  .tag { display:inline-block; font-size:12px; color:#fff; padding:2px 8px; border-radius:10px; margin-right:6px; }
+  .tag.realm { background:#555; }
+  .earth { background:var(--earth); } .people { background:var(--people); } .fair { background:var(--fair); }
+  dl { margin:12px 0 0; display:grid; grid-template-columns:130px 1fr; gap:6px 10px; font-size:14px; } dt { color:var(--muted); }
+  .key { font-size:12px; color:var(--muted); margin-top:14px; line-height:1.7; }
+  .sw { display:inline-block; width:12px; height:12px; vertical-align:-2px; margin:0 3px 0 8px; border-radius:50%; }
+  .grid { grid-column:1/-1; display:grid; grid-template-columns:repeat(3,1fr); gap:16px; }
+  .ethic { background:#fff; border:1px solid #ddd; border-top:6px solid; border-radius:6px; padding:12px 14px; }
+  .ethic h3 { margin:0 0 6px; font-size:16px; } .ethic h4 { margin:10px 0 2px; font-size:12px; color:var(--muted); text-transform:uppercase; letter-spacing:1px; }
+  .ethic ul { margin:0; padding:0; list-style:none; font-size:14px; }
+  .ethic li { padding:4px 0; border-bottom:1px dotted #ddd; cursor:pointer; display:flex; justify-content:space-between; gap:8px; }
+  .ethic li:hover, .ethic li.sel { background:#f3f3ee; } .ethic li.prop { font-style:italic; color:#555; } .ethic li.gap { color:#999; cursor:default; }
+  .lvl { font-size:12px; color:var(--muted); white-space:nowrap; }
+  footer { padding:0 28px 24px; font-size:12px; color:var(--muted); }
+  @media (max-width:1050px) { main { grid-template-columns:1fr; } .grid { grid-template-columns:1fr; } }
+</style>
+<link rel="stylesheet" href="responsive.css"></head>
+<body>
+<header>
+  <h1 data-en="Vale da Lama — Holistic Tree" data-pt="Vale da Lama — Árvore Holística"></h1>
+  <span class="sub" data-en="Draft v4 · nine company metrics · canopy = what the world sees · roots = the conditions that produce it" data-pt="Rascunho v4 · nove métricas da empresa · copa = o que o mundo vê · raízes = as condições que o produzem"></span>
+  <div class="controls">
+    <button id="bEN" onclick="setLang('en')">EN</button><button id="bPT" onclick="setLang('pt')">PT</button>
+    <label><input type="checkbox" id="prop" onchange="render()"> <span data-en="show proposals" data-pt="mostrar propostas"></span></label>
+    <label><input type="checkbox" id="example" onchange="render()"> <span data-en="example values" data-pt="valores de exemplo"></span></label>
+  </div>
+</header>
+<div id="banner" data-en="EXAMPLE — invented values to show the look. These are NOT Vale da Lama data." data-pt="EXEMPLO — valores inventados para mostrar o aspeto. Não são dados da Vale da Lama."></div>
+<main>
+  <div id="chart"><svg id="svg" viewBox="0 0 1000 830"></svg></div>
+  <div id="panel"></div>
+  <div class="grid" id="grid"></div>
+</main>
+<footer data-en="After Walt's hand-drawn Holistic Context tree. Canopy (leaves) = EXTERNAL: our operations and their manifest impact. Roots = INTERNAL: the conditions that produce those results. Only factors we actively manage. Same data as the Three Ethics Doughnut (metrics.js)."
+        data-pt="Segundo a árvore do Contexto Holístico desenhada pelo Walt. Copa (folhas) = EXTERNO: as nossas operações e o seu impacto manifesto. Raízes = INTERNO: as condições que produzem esses resultados. Só os fatores que gerimos ativamente. Os mesmos dados do Donut das Três Éticas (metrics.js)."></footer>
+
+<script src="metrics.js"></script>
+<script>
+const T = {
+  en:{ext:"CANOPY · external · what the world sees", int:"ROOTS · internal · conditions", extS:"Canopy · external", intS:"Roots · internal",
+      gap:"not yet defined", nm:"not yet measured", purpose:["Living &","Learning","Closer to","Nature"], ethics:"Ethics",
+      lab:["Metric / unit","Objective","Where","Circle","Owner role","Level","Source"],
+      casa:"CasaOps draft (Dec 2026)", vdl:"Adopted by CircleLeadVdL (Dec 2026), from the Holistic Context", co:"Company set of nine, adopted by CircleLeadVdL (30 Dec 2026)", hc:"Proposal: Holistic Context (2017)",
+      tba:"to be assigned", hover:"Tap or click a leaf or root", hint:"…or an ethic's name to focus on it, or an item in the lists below.",
+      lv:{"-100":"excellent","-50":"good","0":"on track","50":"concerning","100":"out of control"}},
+  pt:{ext:"COPA · externo · o que o mundo vê", int:"RAÍZES · interno · condições", extS:"Copa · externo", intS:"Raízes · interno",
+      gap:"ainda não definido", nm:"ainda não medido", purpose:["Viver e","Aprender","Mais Perto","da Natureza"], ethics:"Éticas",
+      lab:["Métrica / unidade","Objetivo","Onde","Círculo","Papel responsável","Nível","Origem"],
+      casa:"Rascunho CasaOps (dez 2026)", vdl:"Adotado pelo CircleLeadVdL (dez 2026), do Contexto Holístico", co:"Conjunto de nove da empresa, adotado pelo CircleLeadVdL (30 dez 2026)", hc:"Proposta: Contexto Holístico (2017)",
+      tba:"a atribuir", hover:"Toque ou clique numa folha ou raiz", hint:"…ou no nome de uma ética para a destacar, ou num item das listas abaixo.",
+      lv:{"-100":"excelente","-50":"bom","0":"no caminho","50":"preocupante","100":"fora de controlo"}},
+};
+let lang = "en", focus = null, selected = null;
+const $ = id => document.getElementById(id);
+const showProp = () => $("prop").checked, exMode = () => $("example").checked;
+const visible = () => IND.filter(i => i.src !== "hc" || showProp());
+const levelOf = i => exMode() ? i.example : i.level;
+function colourOf(v) {
+  if (v === null || v === undefined) return "#e4e4e4";
+  const t = Math.max(-100, Math.min(100, v));
+  const stops = [[-100,[47,133,64]],[-40,[120,180,80]],[0,[200,210,90]],[50,[235,150,60]],[100,[200,55,45]]];
+  for (let s = 0; s < stops.length-1; s++) { const [a,ca] = stops[s], [b,cb] = stops[s+1];
+    if (t <= b) { const f = (t-a)/(b-a); return "rgb(" + ca.map((c,j) => Math.round(c+(cb[j]-c)*f)).join(",") + ")"; } }
+}
+function levelText(v) {
+  if (v === null || v === undefined) return T[lang].nm;
+  const k = [-100,-50,0,50,100].reduce((a,b) => Math.abs(b-v) < Math.abs(a-v) ? b : a);
+  return T[lang].lv[k] + " (" + (v > 0 ? "+" : "") + v + ")";
+}
+function wrap(t) { const w = t.split(" "); if (w.length < 2 || t.length < 10) return [t]; let best = 1, d = 1e9;
+  for (let i = 1; i < w.length; i++) { const x = Math.abs(w.slice(0,i).join(" ").length - w.slice(i).join(" ").length); if (x < d) { d = x; best = i; } }
+  return [w.slice(0,best).join(" "), w.slice(best).join(" ")]; }
+const NS = "http://www.w3.org/2000/svg";
+function el(tag, a, p, text) { const e = document.createElementNS(NS, tag); for (const k in a) e.setAttribute(k, a[k]); if (text !== undefined) e.textContent = text; p.appendChild(e); return e; }
+
+// layout, after the hand-drawn tree: Earth Care left, People Care centre, Fair Share right
+const GROUND = 480;
+const HUBS = {
+  earth:  { ext:{x:250,y:280,dir:205}, int:{x:290,y:615,dir:140} },
+  people: { ext:{x:500,y:175,dir:270}, int:{x:500,y:655,dir:90}  },
+  fair:   { ext:{x:750,y:280,dir:335}, int:{x:710,y:615,dir:40}  },
+};
+const TRUNK_TOP = {x:500,y:330}, TRUNK_BASE = {x:500,y:GROUND+14};
+
+function render() {
+  const ex = exMode(); $("banner").style.display = ex ? "block" : "none";
+  $("chart").classList.toggle("ex", ex); $("chart").dataset.stamp = lang === "en" ? "EXAMPLE" : "EXEMPLO";
+  const svg = $("svg"); svg.innerHTML = ""; svg.classList.toggle("dim", !!focus);
+  // sky + soil
+  el("rect", {x:0,y:0,width:1000,height:GROUND,fill:"#fbfdf7"}, svg);
+  el("rect", {x:0,y:GROUND,width:1000,height:830-GROUND,fill:"#f6e9df"}, svg);
+  let grass = `M0,${GROUND}`; for (let x = 0; x <= 1000; x += 14) grass += ` L${x+5},${GROUND-(x%42===0?9:4)} L${x+14},${GROUND}`;
+  el("path", {d:grass, fill:"none", stroke:"#3a8f8a", "stroke-width":2}, svg);
+  // canopy cloud
+  const cg = el("g", {opacity:.55}, svg);
+  [[250,270,170],[500,170,165],[750,270,170],[380,215,150],[620,215,150],[500,300,150],[330,350,120],[670,350,120]]
+    .forEach(([x,y,r]) => el("circle", {cx:x,cy:y,r, fill:"#e3f1cf"}, cg));
+  // trunk
+  el("path", {d:`M470,${GROUND+18} C480,420 478,370 485,${TRUNK_TOP.y} L515,${TRUNK_TOP.y} C522,370 520,420 530,${GROUND+18} Z`, fill:"#6b4a33"}, svg);
+  // purpose on the trunk
+  el("circle", {cx:500, cy:400, r:52, fill:"#fff", stroke:"#6b4a33", "stroke-width":4}, svg);
+  T[lang].purpose.forEach((l, k) => el("text", {x:500, y:400-21+k*14, "text-anchor":"middle", "dominant-baseline":"middle", "font-size":12, "font-weight":700, fill:"#4b3424"}, svg, l));
+  // captions
+  el("text", {class:"cap", x:18, y:28}, svg, T[lang].ext);
+  el("text", {class:"cap", x:18, y:812}, svg, T[lang].int);
+
+  for (const e of ETHICS) {
+    for (const realm of ["ext","int"]) {
+      const h = HUBS[e.k][realm], g = el("g", {class:"node" + (focus === e.k ? " hi" : "")}, svg);
+      // main branch / root from trunk to hub
+      const from = realm === "ext" ? TRUNK_TOP : TRUNK_BASE;
+      const midx = (from.x + h.x)/2, midy = realm === "ext" ? Math.min(from.y, h.y) + 40 : Math.max(from.y, h.y) - 30;
+      el("path", {d:`M${from.x},${from.y} Q${midx},${midy} ${h.x},${h.y}`, fill:"none", stroke:"#6b4a33", "stroke-width": realm==="ext" ? 12 : 9, "stroke-linecap":"round"}, g);
+      const items = visible().filter(i => i.ethic === e.k && i.realm === realm);
+      const nodes = items.length ? items : [null];
+      const spread = Math.min(175, 32 * nodes.length), R = nodes.length >= 5 ? 132 : 118, r = 31;
+      nodes.forEach((i, n) => {
+        const a = (h.dir + (nodes.length === 1 ? 0 : -spread/2 + spread * n/(nodes.length-1))) * Math.PI/180;
+        const x = h.x + R*Math.cos(a), y = h.y + R*Math.sin(a);
+        el("path", {d:`M${h.x},${h.y} Q${(h.x+x)/2 + 12*Math.sin(a)},${(h.y+y)/2 - 12*Math.cos(a)} ${x},${y}`, fill:"none", stroke:"#6b4a33", "stroke-width":3}, g);
+        const isLeaf = realm === "ext";
+        const c = el("circle", {cx:x, cy:y, r, class:"leaf" + (i ? (i.src==="hc" ? " prop" : "") : " gap") + (i && selected === i ? " sel" : ""),
+          fill: i ? colourOf(levelOf(i)) : "#fafafa", "fill-opacity": i && i.src==="hc" ? .6 : 1,
+          stroke: i ? (isLeaf ? "#2f7a45" : "#6b4a33") : "#aaa"}, g);
+        const lines = wrap(i ? i.short[lang] : T[lang].gap);
+        const t = el("text", {class:"ltext", x, y:y-(lines.length-1)*6.5, "font-style": (!i || i.src==="hc") ? "italic" : "normal", fill: i ? "#1c1c1c" : "#999"}, g);
+        lines.forEach((l, k) => el("tspan", {x, dy: k ? 13 : 0}, t, l));
+        if (i) { c.onmouseenter = () => showDetail(i); c.onmouseleave = () => showDetail(selected);
+                 c.onclick = () => { selected = (selected === i ? null : i); render(); }; }
+      });
+      // hub in the ethic colour
+      const hub = el("g", {}, g);
+      el("circle", {cx:h.x, cy:h.y, r:40, fill:e.color, stroke:"#fff", "stroke-width":3}, hub);
+      const nm = wrap(e[lang]); const ht = el("text", {class:"hub", x:h.x, y:h.y-(nm.length-1)*7}, hub);
+      nm.forEach((l, k) => el("tspan", {x:h.x, dy: k ? 14 : 0}, ht, l));
+      hub.style.cursor = "pointer"; hub.onclick = () => { focus = (focus === e.k ? null : e.k); render(); };
+    }
+  }
+  // "Ethics" at the ground line, as in the drawing (drawn last, over the roots)
+  el("ellipse", {cx:500, cy:GROUND+24, rx:46, ry:16, fill:"#fff", stroke:"#6b4a33", "stroke-width":2}, svg);
+  el("text", {x:500, y:GROUND+25, "text-anchor":"middle", "dominant-baseline":"middle", "font-size":13, "font-weight":700, fill:"#4b3424"}, svg, T[lang].ethics);
+  renderGrid(); showDetail(selected);
+}
+function showDetail(i) {
+  const p = $("panel"), L = T[lang];
+  const key = `<p class="key"><b>${L.ext}</b><br><b>${L.int}</b><br>
+    <span class="sw" style="background:${colourOf(-100)}"></span>${L.lv["-100"]}<span class="sw" style="background:${colourOf(0)}"></span>${L.lv["0"]}<span class="sw" style="background:${colourOf(50)}"></span>${L.lv["50"]}<span class="sw" style="background:${colourOf(100)}"></span>${L.lv["100"]}<span class="sw" style="background:#e4e4e4"></span>${L.nm}<br>
+    ${lang==="en"?"Dashed italic = proposal, not yet adopted":"Tracejado itálico = proposta, ainda não adotada"} · ${lang==="en"?"Baseline: monthly data for the first 3 months, then targets.":"Linha de base: dados mensais nos primeiros 3 meses, depois metas."}</p>`;
+  if (!i) { p.innerHTML = `<h2>${L.hover}</h2><p class="sub">${L.hint}</p>` + key; return; }
+  const e = ETHICS.find(x => x.k === i.ethic);
+  p.innerHTML = `<span class="tag ${i.ethic}">${e[lang]}</span><span class="tag realm">${i.realm==="ext"?L.extS:L.intS}</span><h2>${i.name[lang]}</h2>
+    <dl><dt>${L.lab[0]}</dt><dd>${i.metric[lang]}</dd><dt>${L.lab[1]}</dt><dd>${i.objective[lang]}</dd>
+    <dt>${L.lab[2]}</dt><dd>${i.realm==="ext"?L.ext:L.int}</dd><dt>${lang==="en"?"Rolls up by":"Como se junta"}</dt><dd>${i.roll ? ROLL[i.roll][lang] : "–"}</dd>` +
+    CIRCLES.filter(c => i.parts[c.k]).map(c => `<dt>${c[lang]}</dt><dd>${i.parts[c.k].gap ? "<i>" + (lang==="en"?"to be set up: ":"a criar: ") + i.parts[c.k][lang] + "</i>" : i.parts[c.k][lang]}</dd>`).join("") + `
+    <dt>${L.lab[4]}</dt><dd>${i.owner || L.tba}</dd><dt>${L.lab[5]}</dt><dd>${levelText(levelOf(i))}</dd>
+    <dt>${L.lab[6]}</dt><dd>${L[i.src]} · ${i.code}</dd></dl>` + key;
+}
+function renderGrid() {
+  const box = $("grid"), L = T[lang]; box.innerHTML = "";
+  for (const e of ETHICS) {
+    const d = document.createElement("div"); d.className = "ethic"; d.style.borderTopColor = e.color;
+    let h = `<h3 style="color:${e.color}">${e[lang]}</h3>`;
+    for (const realm of ["ext","int"]) {
+      const items = visible().filter(i => i.ethic === e.k && i.realm === realm);
+      h += `<h4>${realm==="ext"?L.ext:L.int}</h4><ul>` + (items.length ? items.map(i =>
+        `<li class="${i.src==="hc"?"prop":""}${selected===i?" sel":""}" data-k="${i.code}"><span>${i.name[lang]}</span><span class="lvl">${levelText(levelOf(i))}</span></li>`).join("")
+        : `<li class="gap"><span>${L.gap}</span></li>`) + "</ul>";
+    }
+    d.innerHTML = h; box.appendChild(d);
+  }
+  box.querySelectorAll("li[data-k]").forEach(li => li.onclick = () => { const i = IND.find(x => x.code === li.dataset.k); selected = (selected === i ? null : i); render(); });
+}
+function setLang(l) {
+  lang = l; document.documentElement.lang = l;
+  $("bEN").classList.toggle("on", l==="en"); $("bPT").classList.toggle("on", l==="pt");
+  document.querySelectorAll("[data-en]").forEach(x => x.textContent = x.dataset[l]);
+  render();
+}
+const q = location.search;
+if (/example/.test(q)) $("example").checked = true;
+if (/prop/.test(q)) $("prop").checked = true;
+setLang(/pt/.test(q) ? "pt" : "en");
+</script>
+<script src="responsive.js"></script></body>
+</html>
